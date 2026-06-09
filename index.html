@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>4학년 수학: 내가 디자인하는 거꾸로 도장</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; text-align: center; background-color: #f4f7f6; margin: 0; padding: 10px; overflow: hidden; position: fixed; width: 100%; height: 100%; }
+        h1 { color: #2c3e50; font-size: 20px; margin: 5px 0 2px 0; }
+        p { color: #7f8c8d; font-size: 13px; margin: 0 0 10px 0; }
+        .control-panel { background: white; padding: 10px 15px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: inline-block; margin-bottom: 10px; max-width: 95%; text-align: left; }
+        .section { margin-bottom: 8px; }
+        .section-title { font-size: 12px; font-weight: bold; color: #34495e; margin-bottom: 4px; }
+        button { font-size: 14px; padding: 6px 12px; margin: 2px; cursor: pointer; border: 2px solid transparent; border-radius: 6px; background-color: #e0e0e0; color: #333; font-weight: bold; transition: 0.1s; }
+        button.active { border-color: #333; box-shadow: inset 0 0 5px rgba(0,0,0,0.2); }
+        .frame-btn.active { background-color: #ff7675; color: white; }
+        .tool-btn.active { background-color: #74b9ff; color: white; }
+        .color-btn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ddd; padding: 0; display: inline-block; vertical-align: middle; margin-right: 5px; }
+        .color-btn.active { border: 3px solid #2d3436; }
+        .check-btn { background-color: #f39c12; color: white; }
+        .check-btn.active { background-color: #d35400; }
+        .action-btn { background-color: #2ecc71; color: white; }
+        .clear-btn { background-color: #e74c3c; color: white; }
+        canvas { background: white; border-radius: 20px; box-shadow: 0 6px 12px rgba(0,0,0,0.1); touch-action: none; transition: transform 0.4s ease-in-out; }
+        canvas.flipped { transform: scaleX(-1); }
+    </style>
+</head>
+<body>
+    <h1>✏️ 거꾸로 도장 디자인 스케치북</h1>
+    <p>💡 찍었을 때 이름이 바르게 나오도록 뒤집어서 써보세요! '확인하기'로 정답을 검증합니다.</p>
+    <div class="control-panel">
+        <div class="section">
+            <div class="section-title">1단계: 도장 모양 고르기</div>
+            <button id="btn-circle" class="frame-btn active" onclick="changeFrame('circle')">🔴 원형</button>
+            <button id="btn-square" class="frame-btn" onclick="changeFrame('square')">🟦 사각형</button>
+            <button id="btn-triangle" class="frame-btn" onclick="changeFrame('triangle')">🔺 세모형</button>
+            <button id="btn-bear" class="frame-btn" onclick="changeFrame('bear')">🐻 곰돌이</button>
+            <button id="btn-flower" class="frame-btn" onclick="changeFrame('flower')">🌸 꽃모양</button>
+        </div>
+        <div class="section">
+            <div class="section-title">2단계: 잉크 색상 고르기</div>
+            <button class="color-btn active" id="col-red" style="background-color: #d32f2f;" onclick="setColor('#d32f2f', 'col-red')"></button>
+            <button class="color-btn" id="col-purple" style="background-color: #8e44ad;" onclick="setColor('#8e44ad', 'col-purple')"></button>
+            <button class="color-btn" id="col-blue" style="background-color: #2980b9;" onclick="setColor('#2980b9', 'col-blue')"></button>
+            <button class="color-btn" id="col-black" style="background-color: #2c3e50;" onclick="setColor('#2c3e50', 'col-black')"></button>
+        </div>
+        <div class="section">
+            <div class="section-title">3단계: 이름 쓰고 꾸미기</div>
+            <button id="btn-pen" class="tool-btn active" onclick="setTool('pen')">✏️ 글씨 쓰기 (펜)</button>
+            <button id="btn-star" class="tool-btn" onclick="setTool('star')">⭐ 별</button>
+            <button id="btn-heart" class="tool-btn" onclick="setTool('heart')">❤️ 하트</button>
+            <button id="btn-stampflower" class="tool-btn" onclick="setTool('stampflower')">🌼 꽃</button>
+            <button id="btn-sprout" class="tool-btn" onclick="setTool('sprout')">🌱 새싹</button>
+            <button id="btn-moon" class="tool-btn" onclick="setTool('moon')">🌙 달</button>
+            <button id="btn-cloud" class="tool-btn" onclick="setTool('cloud')">☁️ 구름</button>
+        </div>
+        <div style="text-align: center; margin-top: 5px;">
+            <button id="btn-flip-check" class="check-btn" onclick="toggleFlipCheck()">👁️ 도장 찍었을 때 모습 확인하기</button>
+            <button class="action-btn" onclick="saveStamp()">💾 이미지 저장</button>
+            <button class="clear-btn" onclick="clearCanvas()">🔄 다시 그리기</button>
+        </div>
+    </div>
+    <div id="canvas-container"><canvas id="paintCanvas" width="450" height="450"></canvas></div>
+    <script>
+        const canvas = document.getElementById('paintCanvas'); const ctx = canvas.getContext('2d');
+        let currentFrame = 'circle', currentTool = 'pen', currentColor = '#d32f2f', isDrawing = false, isFlippedView = false, rect = canvas.getBoundingClientRect();
+        window.onload = function() { initCanvas(); window.addEventListener('resize', () => { rect = canvas.getBoundingClientRect(); }); };
+        function initCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); drawFrame(); }
+        function drawFrame() {
+            ctx.save(); ctx.strokeStyle = currentColor; ctx.lineWidth = 8; ctx.fillStyle = 'transparent';
+            if (currentFrame === 'circle') { ctx.beginPath(); ctx.arc(225, 225, 180, 0, Math.PI * 2); ctx.stroke(); }
+            else if (currentFrame === 'square') { ctx.strokeRect(45, 45, 360, 360); }
+            else if (currentFrame === 'triangle') { ctx.beginPath(); ctx.moveTo(225, 45); ctx.lineTo(405, 390); ctx.lineTo(45, 390); ctx.closePath(); ctx.stroke(); }
+            else if (currentFrame === 'bear') { ctx.beginPath(); ctx.arc(225, 240, 135, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(120, 125, 45, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(330, 125, 45, 0, Math.PI * 2); ctx.stroke(); }
+            else if (currentFrame === 'flower') { ctx.beginPath(); for (let i = 0; i < 8; i++) { let angle = (i * Math.PI) / 4; let cx = 225 + Math.cos(angle) * 140; let cy = 225 + Math.sin(angle) * 140; ctx.arc(cx, cy, 50, angle - Math.PI/4, angle + Math.PI/4); } ctx.closePath(); ctx.stroke(); }
+            ctx.restore();
+        }
+        function toggleFlipCheck() {
+            const btn = document.getElementById('btn-flip-check'); isFlippedView = !isFlippedView;
+            if (isFlippedView) { canvas.classList.add('flipped'); btn.classList.add('active'); btn.innerText = '↩️ 원래 모양으로 돌아가기'; }
+            else { canvas.classList.remove('flipped'); btn.classList.remove('active'); btn.innerText = '👁️ 도장 찍었을 때 모습 확인하기'; }
+        }
+        function changeFrame(frameType) { if(confirm("도장 모양을 바꾸면 새로 그려야 해요. 바꿀까요?")) { if(isFlippedView) toggleFlipCheck(); document.querySelectorAll('.frame-btn').forEach(b => b.classList.remove('active')); document.getElementById('btn-' + frameType).classList.add('active'); currentFrame = frameType; initCanvas(); } }
+        function setTool(toolType) { if(isFlippedView) { alert("확인하기 모드에서는 그림을 그릴 수 없어요!"); return; } currentTool = toolType; document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active')); document.getElementById('btn-' + toolType).classList.add('active'); }
+        function setColor(colorValue, btnId) { currentColor = colorValue; document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active')); document.getElementById(btnId).classList.add('active'); ctx.save(); ctx.strokeStyle = currentColor; ctx.lineWidth = 10; drawFrame(); ctx.restore(); }
+        function clearCanvas() { if(confirm("모두 지우고 다시 그릴까요?")) { if(isFlippedView) toggleFlipCheck(); initCanvas(); } }
+        function saveStamp() { const link = document.createElement('a'); link.download = '나만의_거꾸로_도장.png'; link.href = canvas.toDataURL('image/png'); link.click(); }
+        function getXY(e) { rect = canvas.getBoundingClientRect(); let clientX = e.clientX, clientY = e.clientY; if (e.touches && e.touches.length > 0) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; } return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) }; }
+        function startDrawing(e) { if(isFlippedView) return; isDrawing = true; const pos = getXY(e); if (currentTool === 'pen') { ctx.beginPath(); ctx.moveTo(pos.x, pos.y); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = currentColor; } else { drawStampShape(pos.x, pos.y, currentTool); isDrawing = false; } }
+        function drawing(e) { if (!isDrawing || currentTool !== 'pen' || isFlippedView) return; e.preventDefault(); const pos = getXY(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); }
+        function stopDrawing() { isDrawing = false; }
+        canvas.addEventListener('mousedown', startDrawing); canvas.addEventListener('mousemove', drawing); canvas.addEventListener('mouseup', stopDrawing); canvas.addEventListener('touchstart', startDrawing); canvas.addEventListener('touchmove', drawing); canvas.addEventListener('touchend', stopDrawing);
+        function drawStampShape(cx, cy, type) {
+            ctx.save(); ctx.fillStyle = currentColor; ctx.strokeStyle = currentColor; ctx.lineWidth = 3;
+            if (type === 'star') { let spikes = 5, outer=22, inner=10, rot=Math.PI/2*3, x=cx, y=cy, step=Math.PI/spikes; ctx.beginPath(); ctx.moveTo(cx, cy - outer); for (let i = 0; i < spikes; i++) { x = cx + Math.cos(rot) * outer; y = cy + Math.sin(rot) * outer; ctx.lineTo(x, y); rot += step; x = cx + Math.cos(rot) * inner; y = cy + Math.sin(rot) * inner; ctx.lineTo(x, y); rot += step; } ctx.lineTo(cx, cy - outer); ctx.closePath(); ctx.fill(); }
+            else if (type === 'heart') { let w = 36, h = 36; ctx.beginPath(); ctx.moveTo(cx, cy - h/4); ctx.bezierCurveTo(cx - w/2, cy - h/2, cx - w, cy + h/4, cx, cy + h); ctx.bezierCurveTo(cx + w, cy + h/4, cx + w/2, cy - h/2, cx, cy - h/4); ctx.closePath(); ctx.fill(); }
+            else if (type === 'stampflower') { for (let i = 0; i < 5; i++) { let angle = (i * 2 * Math.PI) / 5; let x = cx + Math.cos(angle) * 12; let y = cy + Math.sin(angle) * 12; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI*2); ctx.fill(); } ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI*2); ctx.fillStyle = '#fff'; ctx.fill(); }
+            else if (type === 'sprout') { ctx.beginPath(); ctx.moveTo(cx, cy + 20); ctx.quadraticCurveTo(cx, cy, cx - 10, cy - 5); ctx.stroke(); ctx.beginPath(); ctx.ellipse(cx - 12, cy - 8, 12, 6, -Math.PI/6, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + 5, cy - 3, 10, 5, Math.PI/4, 0, Math.PI*2); ctx.fill(); }
+            else if (type === 'moon') { ctx.beginPath(); ctx.arc(cx, cy, 18, Math.PI*0.2, Math.PI*1.4, false); ctx.arc(cx + 8, cy - 4, 16, Math.PI*1.3, Math.PI*0.3, true); ctx.closePath(); ctx.fill(); }
+            else if (type === 'cloud') { ctx.beginPath(); ctx.arc(cx - 12, cy + 4, 10, 0, Math.PI * 2); ctx.arc(cx, cy - 4, 14, 0, Math.PI * 2); ctx.arc(cx + 14, cy + 4, 9, 0, Math.PI * 2); ctx.closePath(); ctx.fill(); }
+            ctx.restore();
+        }
+    </script>
+</body>
+</html>
